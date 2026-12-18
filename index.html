@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>منبه الخروج</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; margin-top: 12px; }
+    button { flex: 1; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .primary { background: #38bdf8; color: #0f172a; }
+    .danger { background: #ef4444; color: #fff; }
+    .ghost { background: rgba(255,255,255,0.14); color: #fff; }
+    label { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title" style="margin:0 0 6px;">منبه الخروج</h2>
+    <div id="status">بانتظار التفعيل (نطاق 100م)</div>
+    <div class="row">
+      <button class="ghost" onclick="callNative('requestPermissions')">الصلاحيات</button>
+      <button class="primary" onclick="callNative('armHome')">تثبيت البيت</button>
+    </div>
+  </div>
+
+  <div class="card" id="checklist">
+    <label><input type="checkbox" data-id="1" /> المفاتيح والمحفظة</label>
+    <label><input type="checkbox" data-id="2" /> الهوية</label>
+    <label><input type="checkbox" data-id="3" /> إطفاء السخان / الطباخ</label>
+    <label><input type="checkbox" data-id="4" /> إغلاق الباب</label>
+  </div>
+
+  <div class="row">
+    <button class="primary" onclick="callNative('testAlarm')">اختبار المنبه</button>
+    <button class="danger" onclick="callNative('stopAlarm')">إيقاف</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'exit_alarm_checks_v1';
+
+    function loadChecks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        document.querySelectorAll('#checklist input[type="checkbox"]').forEach(cb => {
+          cb.checked = Boolean(saved[cb.dataset.id]);
+          cb.addEventListener('change', saveChecks);
+        });
+      } catch (_) {}
+    }
+
+    function saveChecks() {
+      const data = {};
+      document.querySelectorAll('#checklist input[type="checkbox"]').forEach(cb => {
+        data[cb.dataset.id] = cb.checked;
+      });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+    }
+
+    function callNative(fn) {
+      if (window.AndroidBridge && typeof window.AndroidBridge[fn] === 'function') {
+        window.AndroidBridge[fn]();
+      } else {
+        document.getElementById('status').textContent = 'معاينة متصفح: ' + fn;
+      }
+    }
+
+    window.onNativeState = function(statusText, ringing) {
+      document.getElementById('status').textContent = statusText;
+      document.getElementById('title').textContent = ringing ? 'المنبه يدك الآن!' : 'منبه الخروج';
+    };
+
+    loadChecks();
+  </script>
+</body>
+</html>
